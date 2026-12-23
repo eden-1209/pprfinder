@@ -17,8 +17,9 @@
   at the effective cut, the kept region washed in ultramarine, and one numbered marker per
   ranked paper. A slow scan band travels the rail at rest (idle input). Hovering or focusing a
   result row lifts its marker and highlights the row. Near-equal similarities stagger their
-  rank labels into lanes so numbers never collide. On phones the lane labels drop and the dots
-  tighten; the list stays the full record.
+  rank labels into lanes so numbers never collide. On phones the dots themselves stack into
+  vertical lanes (5 lanes, 4.5% minimum gap) so they never merge, and the active rank number
+  appears as an accent tag above its marker; at rest the phone rail has no labels.
 - **Emotion:** Quiet confidence: everything on screen is a number from this run.
 - **Motion verb:** Glide and lock. Links slide a few pixels along the rail direction, chips
   invert and their arrow travels, the scan band drifts at a constant speed.
@@ -34,7 +35,8 @@
   (`wdth` 86) and heavy (`wght` 780) for the topic; JetBrains Mono (400 to 700) for telemetry,
   values and captions. Both subset to Latin and inlined.
 - **Grid and rhythm:** 1320 px max, 12 columns, fluid gutter; hero splits 8.4 / 3.6 columns;
-  funnel is a six-cell ruled strip that reflows to 3x2 then 2x3; policy splits 7 / 5; results
+  funnel is a six-cell ruled strip that reflows to 3x2 then 2x3; policy splits 7 / 5 and the
+  side column stretches to the table height (anchors, weights, run state, note); results
   are a numbered index list; footer is a title block with an attached action row.
 - **Shape:** 2 px radius on small controls (chips, button, tags), nothing else.
 - **Lines:** hairlines mark structure between data cells, not every block. Section dividers are
@@ -59,3 +61,8 @@
 - The page carries canonical, OG/Twitter tags and a token-scoped `og.svg` (1200x630) so the
   static audit sees a real image; no external host is contacted.
 - Final pass cut: the gate no longer breathes; the scan band is the single ambient motion.
+- Jury fixes (round 1): phone rail markers stack into up to 5 vertical lanes and show the
+  active rank as an accent tag on focus or tap (`mobile-rail-active.png`); the policy side
+  column gained a Run state block and stretches to match the table height (`d-04-scroll.png`).
+  Re-check: shoot 0 errors, 0 axe serious, mobile LCP 1032 ms, CLS 0, 60 fps, 0 overlaps
+  between phone markers, active label display block.

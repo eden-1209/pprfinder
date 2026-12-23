@@ -191,7 +191,7 @@ ol,ul{list-style:none}
   border-radius:50%;background:var(--accent);border:2px solid var(--sheet);
   box-shadow:0 0 0 1px var(--accent);transition:transform .35s var(--ease),background .25s,box-shadow .25s;
   z-index:2}
-.rail__mark.is-on{transform:translate(-50%,50%) scale(1.45);box-shadow:0 0 0 1px var(--accent),0 0 0 7px var(--wash)}
+.rail__mark.is-on{transform:translate(-50%,50%) scale(1.45);box-shadow:0 0 0 1px var(--accent),0 0 0 7px var(--wash);z-index:3}
 .rail__n{position:absolute;bottom:calc(20px + var(--lane,0) * 16px);left:50%;transform:translateX(-50%);
   font-family:var(--f-mono);font-size:.7rem;font-weight:600;color:var(--ink);
   font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -221,7 +221,7 @@ ol,ul{list-style:none}
 .tag b{font-weight:600;color:var(--signal)}
 
 /* policy */
-.policy{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,72px);align-items:start}
+.policy{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,72px);align-items:stretch}
 .ptable{width:100%;border-collapse:collapse}
 .ptable th,.ptable td{text-align:left;vertical-align:top;padding:11px 0;border-bottom:1px solid var(--line)}
 .ptable th{font-family:var(--f-mono);font-size:.72rem;font-weight:500;letter-spacing:.04em;
@@ -230,7 +230,13 @@ ol,ul{list-style:none}
   padding-right:18px;font-weight:600}
 .ptable td.val.is-bind{color:var(--signal)}
 .ptable td.why{color:var(--muted);font-size:.86rem;line-height:1.4}
-.side{display:grid;gap:clamp(22px,3vw,34px)}
+.side{display:flex;flex-direction:column;justify-content:space-between;gap:clamp(22px,3vw,34px);min-width:0}
+.state{display:grid}
+.state div{display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding:8px 0;
+  font-size:.86rem}
+.state div:first-child{border-top:1px solid var(--line)}
+.state dt{color:var(--muted)}
+.state dd{font-family:var(--f-mono);font-size:.78rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .side h3{font-family:var(--f-mono);font-size:.72rem;font-weight:500;letter-spacing:.06em;
   text-transform:uppercase;color:var(--muted);margin-bottom:12px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -335,6 +341,7 @@ ol,ul{list-style:none}
   .stage:nth-child(4){border-left:none;padding-left:0}
   .stage:nth-child(n+4){border-top:1px solid var(--line)}
   .policy{grid-template-columns:minmax(0,1fr)}
+  .side{justify-content:flex-start}
   .c3{grid-column:span 6}
   .c6{grid-column:span 6}
   .cell:nth-child(4),.cell:nth-child(6){border-right:1px solid var(--line)}
@@ -349,11 +356,14 @@ ol,ul{list-style:none}
   .stage:nth-child(n+3){border-top:1px solid var(--line)}
   .stage:nth-child(3){border-left:none;padding-left:0}
   .rail{padding-inline:14px}
-  .rail__plot{margin-inline:12px;height:128px}
+  .rail__plot{margin-inline:12px;height:156px}
   .rail__tick.quarter{display:none}
   .rail__n{display:none}
   .rail__scan{width:40px}
-  .rail__mark{width:12px;height:12px}
+  .rail__mark{width:12px;height:12px;bottom:calc(34px + var(--mlane,0) * 14px)}
+  .rail__mark.is-on{transform:translate(-50%,50%) scale(1.3)}
+  .rail__mark.is-on .rail__n{display:block;bottom:17px;padding:2px 6px;border-radius:3px;
+    background:var(--accent);color:var(--accent-ink);line-height:1.2;font-size:.68rem}
   .rail__gate-tag{font-size:.66rem;top:-17px}
   .row{grid-template-columns:38px minmax(0,1fr);gap:12px}
   .row__rank{padding-left:4px}
@@ -494,11 +504,21 @@ def _rail_html(data: dict) -> tuple[str, str]:
             lane += 1
         lane_last[lane] = x
         lanes[p.get("rank")] = lane
+    # Phones get vertical lanes so clustered markers stack instead of merging.
+    m_lane_last = [-1e9] * 5
+    m_lanes: dict = {}
+    for p in ordered:
+        x = _clamp01(p.get("similarity")) * 100.0
+        free = [k for k in range(5) if x - m_lane_last[k] >= 4.5]
+        ml = free[0] if free else min(range(5), key=lambda k: m_lane_last[k])
+        m_lane_last[ml] = x
+        m_lanes[p.get("rank")] = ml
     marks = []
     for p in papers:
         r = p.get("rank")
         marks.append(
-            f'<span class="rail__mark" data-mark="{_esc(r)}" style="--x:{_pct(p.get("similarity"))};--lane:{lanes.get(r, 0)}">'
+            f'<span class="rail__mark" data-mark="{_esc(r)}" '
+            f'style="--x:{_pct(p.get("similarity"))};--lane:{lanes.get(r, 0)};--mlane:{m_lanes.get(r, 0)}">'
             f'<span class="rail__n" aria-hidden="true">{_esc(r)}</span></span>')
     ticks = "".join(
         f'<span class="rail__tick{" quarter" if lbl in (".25", ".75") else ""}" style="--x:{pos}%">{lbl}</span>'
@@ -563,6 +583,11 @@ def _policy_rows(pol: dict, diag: dict) -> str:
         f'<div class="side">'
         f'<div><h3>Anchors</h3><ul class="chips">{chips}</ul></div>'
         f'<div><h3>Ranking weights</h3>{meters}</div>'
+        f'<div><h3>Run state</h3><dl class="state">'
+        f'<div><dt>Policy mode</dt><dd>{_esc(pol.get("mode") or "adaptive")}</dd></div>'
+        f'<div><dt>Rarity source</dt><dd>{_esc(pol.get("rarity_source") or "static")}</dd></div>'
+        f'<div><dt>Embedder</dt><dd>{_esc(diag.get("embedder") or "n/a")}</dd></div>'
+        f'</dl></div>'
         f'<p class="side__note">Weights sum to 100%. Intent words in the topic rebalance them; relevance never drops below 50%.</p>'
         f'</div></div>')
 
